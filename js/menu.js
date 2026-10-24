@@ -335,7 +335,7 @@ function imageForProduct(name) {
     ['pinchos de camaron', 'images/pincho_camaron.png'],
     ['pinchos de chorizo paisa', 'images/pincho_chorizo.png'],
     ['pinchos de lomo', 'images/pincho_lomo.png'],
-    ['pinchos mixto', 'images/pincho_lomo.png'],
+    ['pinchos mixto', 'images/pincho_mixto.png'],
     ['pinchos de pollo', 'images/pincho_pollo.png'],
     ['pincho', 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&q=80&w=800'],
     ['chicharron', 'images/chicharron.png'],
@@ -420,7 +420,7 @@ function imageForProduct(name) {
     ['helado', 'images/Helado.png']
   ];
   const match = imageRules.find(([keyword]) => normalizedName.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim()));
-  return match ? match[1] : 'images/parillada_personal.png';
+  return match ? match[1] : 'images/parrillada_personal.png';
 }
 
 function setDisclosureOpen(toggle, open) {
@@ -521,7 +521,7 @@ function renderProduct(product, categoryName = '') {
 
   return `<article class="bg-grillCard border border-grillBorder rounded-xl ${cardOverflowClass} shadow-lg flex flex-col gap-4 hover:border-grillRed/50 transition-all">
     <div class="${imageFrameClass}">
-      <img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="lazy" class="${imageClass}" onerror="this.onerror=null;this.src='images/parillada_personal.png'">
+      <img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="lazy" class="${imageClass}" onerror="this.onerror=null;this.src='images/parrillada_personal.png'">
       <span class="absolute top-3 right-3 rounded-full border border-red-300 bg-grillRed px-3 py-1 text-sm font-bold text-white shadow-lg shadow-red-950/40">${imagePriceLabel}</span>
     </div>
     <div class="px-5 space-y-2">

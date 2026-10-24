@@ -13,6 +13,15 @@ function jsonResponse(body, status, origin) {
   });
 }
 
+function isHttpOrigin(value) {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
 function normalizePhone(value) {
   if (typeof value !== 'string') return null;
   let digits = value.replace(/\D/g, '');
@@ -24,31 +33,44 @@ function normalizePhone(value) {
 
 Deno.serve(async request => {
   const siteOrigin = Deno.env.get('SITE_ORIGIN');
+  const additionalOrigins = (Deno.env.get('ADDITIONAL_SITE_ORIGINS') || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
   const requestOrigin = request.headers.get('origin');
 
-  if (!siteOrigin) return new Response('Server is not configured.', { status: 503 });
-  if (requestOrigin && requestOrigin !== siteOrigin) return new Response('Origin not allowed.', { status: 403 });
-  if (request.method === 'OPTIONS') return new Response('ok', {
-    headers: {
-      'Access-Control-Allow-Origin': siteOrigin,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
-      'Vary': 'Origin'
-    }
-  });
-  if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed.' }, 405, siteOrigin);
+  if (!siteOrigin || !isHttpOrigin(siteOrigin) || additionalOrigins.some(origin => !isHttpOrigin(origin))) {
+    return new Response('Server is not configured with valid origins.', { status: 503 });
+  }
+
+  const allowedOrigins = new Set([siteOrigin, ...additionalOrigins]);
+  if (requestOrigin && !allowedOrigins.has(requestOrigin)) {
+    return new Response('Origin not allowed.', { status: 403 });
+  }
+  const responseOrigin = requestOrigin || siteOrigin;
+  if (request.method === 'OPTIONS') {
+    return new Response('ok', {
+      headers: {
+        'Access-Control-Allow-Origin': responseOrigin,
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
+        'Vary': 'Origin'
+      }
+    });
+  }
+  if (request.method !== 'POST') return jsonResponse({ error: 'Method not allowed.' }, 405, responseOrigin);
 
   try {
     const payload = await request.json();
-    if (payload.website) return jsonResponse({ ok: true }, 200, siteOrigin);
-    if (payload.consent !== true) return jsonResponse({ error: 'Consent is required.' }, 400, siteOrigin);
+    if (payload.website) return jsonResponse({ ok: true }, 200, responseOrigin);
+    if (payload.consent !== true) return jsonResponse({ error: 'Consent is required.' }, 400, responseOrigin);
 
     const phone = normalizePhone(payload.phone);
-    if (!phone) return jsonResponse({ error: 'Enter a valid Ecuadorian mobile number.' }, 400, siteOrigin);
+    if (!phone) return jsonResponse({ error: 'Enter a valid Ecuadorian mobile number.' }, 400, responseOrigin);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!supabaseUrl || !serviceRoleKey) return jsonResponse({ error: 'Registration service is not configured.' }, 503, siteOrigin);
+    if (!supabaseUrl || !serviceRoleKey) return jsonResponse({ error: 'Registration service is not configured.' }, 503, responseOrigin);
 
     const response = await fetch(`${supabaseUrl}/rest/v1/promotion_subscribers?on_conflict=phone_e164`, {
       method: 'POST',
@@ -69,12 +91,12 @@ Deno.serve(async request => {
 
     if (!response.ok) {
       console.error('Subscriber upsert failed:', response.status, await response.text());
-      return jsonResponse({ error: 'Registration could not be saved. Try again later.' }, 502, siteOrigin);
+      return jsonResponse({ error: 'Registration could not be saved. Try again later.' }, 502, responseOrigin);
     }
 
-    return jsonResponse({ ok: true }, 200, siteOrigin);
+    return jsonResponse({ ok: true }, 200, responseOrigin);
   } catch (error) {
     console.error('Subscription request failed:', error);
-    return jsonResponse({ error: 'Invalid registration request.' }, 400, siteOrigin);
+    return jsonResponse({ error: 'Invalid registration request.' }, 400, responseOrigin);
   }
 });

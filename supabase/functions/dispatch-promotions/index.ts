@@ -41,7 +41,7 @@ async function patchDelivery(supabaseUrl, serviceRoleKey, deliveryId, values) {
   });
 }
 
-async function sendTemplate(phone, campaign, graphUrl, accessToken) {
+async function sendTemplate(phone, campaign, graphUrl, accessToken, imageUrl) {
   const response = await fetch(graphUrl, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
@@ -52,13 +52,19 @@ async function sendTemplate(phone, campaign, graphUrl, accessToken) {
       template: {
         name: campaign.template_name,
         language: { code: campaign.template_language },
-        components: [{
-          type: 'body',
-          parameters: [
-            { type: 'text', text: campaign.title },
-            { type: 'text', text: campaign.message }
-          ]
-        }]
+        components: [
+          {
+            type: 'header',
+            parameters: [{ type: 'image', image: { link: imageUrl } }]
+          },
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: campaign.title },
+              { type: 'text', text: campaign.message }
+            ]
+          }
+        ]
       }
     })
   });
@@ -71,10 +77,10 @@ async function sendTemplate(phone, campaign, graphUrl, accessToken) {
   return result.messages?.[0]?.id || null;
 }
 
-async function sendTemplateWithRetry(phone, campaign, graphUrl, accessToken) {
+async function sendTemplateWithRetry(phone, campaign, graphUrl, accessToken, imageUrl) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
-      const messageId = await sendTemplate(phone, campaign, graphUrl, accessToken);
+      const messageId = await sendTemplate(phone, campaign, graphUrl, accessToken, imageUrl);
       return { messageId, attempts: attempt };
     } catch (error) {
       error.attempts = attempt;
@@ -97,7 +103,8 @@ Deno.serve(async request => {
   const accessToken = Deno.env.get('META_ACCESS_TOKEN');
   const phoneNumberId = Deno.env.get('META_PHONE_NUMBER_ID');
   const graphVersion = Deno.env.get('META_GRAPH_API_VERSION');
-  if (!supabaseUrl || !serviceRoleKey || !accessToken || !phoneNumberId || !graphVersion) {
+  const siteOrigin = Deno.env.get('SITE_ORIGIN');
+  if (!supabaseUrl || !serviceRoleKey || !accessToken || !phoneNumberId || !graphVersion || !siteOrigin) {
     return jsonResponse({ error: 'Promotion delivery is not configured.' }, 503);
   }
 
@@ -121,6 +128,14 @@ Deno.serve(async request => {
     let failed = 0;
 
     for (const campaign of campaigns) {
+      if (!campaign.image_filename || !/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(campaign.image_filename)) {
+        console.error(`Campaign ${campaign.id} has no valid image filename.`);
+        failed += 1;
+        continue;
+      }
+      const imagePath = campaign.image_filename.split('/').map(encodeURIComponent).join('/');
+      const imageUrl = new URL(`/images/${imagePath}`, siteOrigin).toString();
+
       for (let offset = 0; ; offset += 500) {
         const subscribersResponse = await fetch(
           `${supabaseUrl}/rest/v1/promotion_subscribers?select=id,phone_e164&is_active=eq.true&order=id&limit=500&offset=${offset}`,
@@ -151,7 +166,7 @@ Deno.serve(async request => {
 
           const delivery = inserted[0];
           try {
-            const result = await sendTemplateWithRetry(subscriber.phone_e164, campaign, graphUrl, accessToken);
+            const result = await sendTemplateWithRetry(subscriber.phone_e164, campaign, graphUrl, accessToken, imageUrl);
             await patchDelivery(supabaseUrl, serviceRoleKey, delivery.id, {
               status: 'sent',
               attempt_count: result.attempts,

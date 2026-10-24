@@ -109,6 +109,17 @@
         </div>
     </section>
 
+    <section id="active-promotions" class="border-b border-grillBorder px-4 py-12 sm:px-6 lg:px-8" aria-labelledby="active-promotions-title">
+        <div class="mx-auto max-w-7xl space-y-6">
+            <div class="border-l-4 border-grillGold pl-4">
+                <h2 id="active-promotions-title" class="font-heading text-2xl font-extrabold text-white sm:text-3xl">Promociones vigentes</h2>
+                <p class="text-sm text-gray-400 sm:text-base">Ofertas especiales de Jhunay Resto Bar.</p>
+            </div>
+            <p id="active-promotions-status" class="text-sm text-gray-400" role="status" aria-live="polite">Cargando promociones…</p>
+            <div id="active-promotions-list" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite"></div>
+        </div>
+    </section>
+
     <!-- Category Filter Bar -->
     <nav id="menu-categories" class="sticky top-20 z-40 bg-grillDark/95 backdrop-blur-md border-b border-grillBorder py-3 px-4 shadow-md">
         <div id="menu-category-buttons" class="max-w-7xl mx-auto grid grid-cols-3 sm:grid-cols-4 md:flex md:flex-wrap gap-2 min-w-0 justify-center">
@@ -129,7 +140,7 @@
                 <!-- Item 1 -->
                 <div class="bg-grillCard border border-grillBorder rounded-2xl overflow-hidden shadow-xl flex flex-col justify-between hover:border-grillRed/50 transition-all group">
                     <div class="relative h-48 overflow-hidden bg-gray-800">
-                        <img src="images/parillada_personal.png" alt="Parrillada Personal Jhunay" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" onerror="this.src='https://placehold.co/600x400/18181b/f59e0b?text=Parrillada'">
+                        <img src="images/parrillada_personal.png" alt="Parrillada Personal Jhunay" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" onerror="this.src='https://placehold.co/600x400/18181b/f59e0b?text=Parrillada'">
                         <div class="absolute top-3 right-3 bg-grillDark/80 backdrop-blur-md px-3 py-1 rounded-full text-grillGold font-bold text-sm border border-grillBorder">$8.99</div>
                     </div>
                     <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
@@ -137,7 +148,7 @@
                             <h3 class="font-heading text-lg font-bold text-white">Parrillada Personal Jhunay</h3>
                             <p class="text-gray-400 text-sm mt-1">Medio filete de pollo, chuleta, lomo, 2 chorizos, 4 camarones al grill, papas crocantes, arroz moro y ensalada.</p>
                         </div>
-                        <button onclick="addToCart('Parrillada Personal Jhunay', 8.99, 'images/parillada_personal.png')" class="w-full bg-grillRed/10 hover:bg-grillRed text-grillRed hover:text-white border border-grillRed/30 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center justify-center space-x-2">
+                        <button onclick="addToCart('Parrillada Personal Jhunay', 8.99, 'images/parrillada_personal.png')" class="w-full bg-grillRed/10 hover:bg-grillRed text-grillRed hover:text-white border border-grillRed/30 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center justify-center space-x-2">
                             <i class="fa-solid fa-plus"></i><span>Agregar al Pedido</span>
                         </button>
                     </div>
@@ -814,6 +825,16 @@
         </div>
     </div>
 
+    <div id="image-preview-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/90 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Vista ampliada de imagen">
+        <button id="image-preview-close" type="button" class="absolute right-4 top-4 z-10 rounded-full bg-black/60 p-3 text-2xl text-white hover:bg-black/80" aria-label="Cerrar imagen ampliada">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <figure class="flex max-h-full max-w-full flex-col items-center gap-3">
+            <img id="image-preview" class="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl" alt="">
+            <figcaption id="image-preview-caption" class="text-center text-sm font-semibold text-white"></figcaption>
+        </figure>
+    </div>
+
     <!-- Cart Modal / Floating Drawer -->
     <div id="cart-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex justify-end transition-opacity">
         <div class="bg-grillCard w-full max-w-md h-full flex flex-col border-l border-grillBorder shadow-2xl">
@@ -1001,8 +1022,10 @@
         }
     </script>
     <script src="js/promotions-config.js"></script>
+    <script src="js/promotions-table.js"></script>
     <script src="js/promotions.js"></script>
     <script src="js/menu-data.js"></script>
     <script src="js/menu.js"></script>
+    <script src="js/image-preview.js"></script>
 </body>
 </html>
