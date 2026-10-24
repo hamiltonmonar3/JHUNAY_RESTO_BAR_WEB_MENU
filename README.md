@@ -33,6 +33,19 @@ supabase functions deploy subscribe-promotions
 
 Si la sección de promociones muestra `401` o `403`, ejecuta una sola vez el SQL de permisos anterior en Supabase y verifica que la clave anon en `js/promotions-config.js` pertenece al mismo proyecto.
 
+### Desplegar el registro de suscriptores en Netlify
+
+Si el endpoint devuelve `404 Requested function was not found`, la función todavía no está desplegada en ese proyecto de Supabase. Desde la raíz del repositorio, inicia sesión en la CLI de Supabase y enlaza el proyecto cuyo ref aparece en la URL configurada (`nzqluplbbpwqzgcsriex`). Configura el origen exacto del sitio de Netlify y despliega la función:
+
+```sh
+supabase login
+supabase link --project-ref nzqluplbbpwqzgcsriex
+supabase secrets set SITE_ORIGIN=https://jhunay.netlify.app
+supabase functions deploy subscribe-promotions
+```
+
+`SITE_ORIGIN` debe coincidir exactamente con el dominio que muestra el navegador, sin barra final. No compartas ni agregues la clave `service_role` al frontend. Si el dominio de Netlify cambia, actualiza el secreto y vuelve a desplegar la función.
+
 ### Activación
 
 1. Aplica las migraciones `supabase/migrations/20261003000000_promotions.sql` y `supabase/migrations/20261024000000_promotion_images.sql` con la CLI (`supabase link` y `supabase db push`) o desde el SQL Editor. La primera ya crea `public.promotion_subscribers`, que registra los teléfonos, la fecha de consentimiento y el estado de suscripción, con acceso restringido a `service_role`; también crea las tablas de programación y envíos y carga dos promociones: martes, alitas 2x1; sábado, 20% en menestras. El horario inicial es 10:00, hora de Ecuador.
