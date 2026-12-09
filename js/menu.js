@@ -1,25 +1,3 @@
-const menuIcons = [
-  ['parrill', 'fa-fire-flame-curved'],
-  ['menestra', 'fa-bowl-food'],
-  ['pincho', 'fa-skewer'],
-  ['picadita', 'fa-plate-wheat'],
-  ['salchipapa', 'fa-hotdog'],
-  ['hamburguesa', 'fa-burger'],
-  ['alita', 'fa-drumstick-bite'],
-  ['combo', 'fa-percent'],
-  ['guarnici', 'fa-utensils'],
-  ['pasta', 'fa-bowl-food'],
-  ['ensalada', 'fa-leaf'],
-  ['bebida', 'fa-glass-water'],
-  ['malteada', 'fa-glass-water'],
-  ['cóctel', 'fa-martini-glass-citrus'],
-  ['coctel', 'fa-martini-glass-citrus'],
-  ['cerveza', 'fa-beer-mug-empty'],
-  ['pecera', 'fa-champagne-glasses'],
-  ['vino', 'fa-wine-glass'],
-  ['postre', 'fa-ice-cream'],
-  ['corte', 'fa-fire-flame-curved']
-];
 const menuGroups = [
   { name: 'Parrilladas Especiales', sources: ['PARRILLADAS'] },
   { name: 'Cortes al Carbón', sources: ['CORTES ESPECIALES'] },
@@ -34,6 +12,28 @@ const menuGroups = [
   { name: 'Bebidas', sources: ['BEBIDAS Y MALTEADAS', 'CERVEZAS', 'VINOS'] },
   { name: 'Coctelería', sources: ['MICHELADAS Y CÓCTELES', 'PECERAS Y ESPECIALES'] },
   { name: 'Postres', sources: ['POSTRES'] }
+];
+const categoryIconRules = [
+  ['naviden', 'fa-gifts'],
+  ['parrill', 'fa-fire-flame-curved'],
+  ['corte', 'fa-drumstick-bite'],
+  ['menestra', 'fa-bowl-food'],
+  ['pincho', 'fa-utensils'],
+  ['picadita', 'fa-plate-wheat'],
+  ['salchi', 'fa-hotdog'],
+  ['hamburguesa', 'fa-burger'],
+  ['alita', 'fa-drumstick-bite'],
+  ['combo', 'fa-tags'],
+  ['guarnici', 'fa-utensils'],
+  ['pasta', 'fa-bowl-food'],
+  ['ensalada', 'fa-leaf'],
+  ['bebida', 'fa-glass-water'],
+  ['malteada', 'fa-glass-water'],
+  ['coctel', 'fa-martini-glass-citrus'],
+  ['cerveza', 'fa-beer-mug-empty'],
+  ['pecera', 'fa-champagne-glasses'],
+  ['vino', 'fa-wine-glass'],
+  ['postre', 'fa-ice-cream']
 ];
 
 function parseCsv(text) {
@@ -130,12 +130,6 @@ function parseMenu(text) {
   return categories.filter(category => category.products.length > 0);
 }
 
-function categoryIcon(name) {
-  const normalizedName = name.toLocaleLowerCase('es');
-  const match = menuIcons.find(([keyword]) => normalizedName.includes(keyword));
-  return match ? match[1] : 'fa-utensils';
-}
-
 function createSideProduct(name, description, itemNames, sourceProducts) {
   const productsByName = new Map(sourceProducts.map(product => [product.name.toLocaleLowerCase('es'), product]));
   const variants = itemNames.flatMap(itemName => {
@@ -149,6 +143,76 @@ function createSideProduct(name, description, itemNames, sourceProducts) {
   });
 
   return { name, description, variants };
+}
+
+function getGuarnicionCount(description) {
+  const match = String(description || '').match(/\b(\d+)\s+guarniciones?\b/i);
+  return match ? Number(match[1]) : 1;
+}
+
+function createWingPortions(products) {
+  const portionsBySize = new Map();
+  products.forEach(product => {
+    const match = product.name.match(/^Alitas\b.*\((\d+)\s+Unidades\)$/i);
+    if (!match) return;
+
+    const size = Number(match[1]);
+    if (![6, 9, 13].includes(size) || portionsBySize.has(size)) return;
+    portionsBySize.set(size, product);
+  });
+
+  return [6, 9, 13].flatMap(size => {
+    const source = portionsBySize.get(size);
+    if (!source) return [];
+
+    return [{
+      name: `Alitas (${size} Unidades)`,
+      description: `Porción de ${size} unidades. Elige la salsa en el detalle.`,
+      image_url: source.image_url || '',
+      guarnicionChoices: [],
+      guarnicionCount: 0,
+      variants: [{
+        presentation: 'Estándar',
+        price: Number(source.price)
+      }]
+    }];
+  });
+}
+
+function getBurgerTypes(products) {
+  return [...new Set(products.flatMap(product => {
+    const match = product.name.match(/^Hamburguesa(?:\s+Base)?\s+(.+)$/i);
+    if (!match || /^opciones\s+base$/i.test(match[1])) return [];
+    return [match[1].trim()];
+  }))];
+}
+
+function createComboModalChoiceGroups(productName, burgerTypes) {
+  const comboId = slugify(productName);
+  if (!['combo-1', 'combo-2'].includes(comboId)) return [];
+
+  const requiredCount = comboId === 'combo-2' ? 2 : 1;
+  const sauceChoices = window.JHUNAY_SAUCE_OPTIONS;
+  return [
+    {
+      key: 'burger',
+      prompt: 'Elige el tipo de hamburguesa',
+      detailLabel: 'Hamburguesa',
+      placeholderText: 'Selecciona una hamburguesa',
+      choices: burgerTypes,
+      requiredCount,
+      unique: requiredCount > 1
+    },
+    {
+      key: 'wing-sauce',
+      prompt: 'Elige la salsa de las alitas',
+      detailLabel: 'Salsa de alitas',
+      placeholderText: 'Selecciona una salsa',
+      choices: Array.isArray(sauceChoices) ? sauceChoices : [],
+      requiredCount,
+      unique: requiredCount > 1
+    }
+  ];
 }
 
 function organizeMenu(categories) {
@@ -260,39 +324,61 @@ function organizeMenu(categories) {
   });
 }
 
+function categoryIcon(name) {
+  const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+  return categoryIconRules.find(([keyword]) => normalizedName.includes(keyword))?.[1] || 'fa-utensils';
+}
+
 function renderCategoryButton(category, index) {
   const active = index === -1;
   const categoryId = index === -1 ? 'all' : category.id;
   const label = index === -1 ? 'Todo' : category.name;
   const categoryColors = {
     all: 'text-amber-300',
+    parrilladas: 'text-orange-400',
     'parrilladas-especiales': 'text-orange-400',
     'cortes-al-carbon': 'text-rose-400',
+    'cortes-especiales': 'text-rose-400',
     'pastas-lasanas': 'text-amber-300',
+    'pastas-y-lazanas': 'text-amber-300',
     'pinchos-menestras': 'text-lime-400',
+    'menestras-y-pinchos': 'text-lime-400',
     'picaditas-para-compartir': 'text-yellow-300',
+    picaditas: 'text-yellow-300',
     'hamburguesas-artesanales': 'text-orange-300',
+    hamburguesas: 'text-orange-300',
     salchipapas: 'text-yellow-400',
     'alitas-crujientes': 'text-red-400',
+    'alitas-salsas-varias': 'text-red-400',
     'combos-especiales': 'text-emerald-400',
+    combos: 'text-emerald-400',
     'guarniciones-ensaladas': 'text-green-400',
+    guarniciones: 'text-green-400',
     bebidas: 'text-cyan-300',
+    'bebidas-y-malteadas': 'text-cyan-300',
     cocteleria: 'text-fuchsia-300',
+    'micheladas-y-cocteles': 'text-fuchsia-300',
+    cervezas: 'text-amber-300',
+    'peceras-y-especiales': 'text-violet-300',
+    vinos: 'text-rose-300',
+    ensaladas: 'text-lime-300',
+    'menu-navideno': 'text-amber-200',
     postres: 'text-pink-300'
   };
   const compactLabels = {
-    'Parrilladas Especiales': 'Parrilladas',
-    'Cortes al Carbón': 'Cortes',
-    'Pastas & Lasañas': 'Pastas',
-    'Pinchos & Menestras': 'Pinchos',
-    'Picaditas para Compartir': 'Picaditas',
-    'Hamburguesas Artesanales': 'Hamburguesas',
     'Alitas Crujientes': 'Alitas',
     'Combos Especiales': 'Combos',
+    'Cortes al Carbón': 'Cortes',
+    'Cortes Especiales': 'Cortes',
     'Guarniciones & Ensaladas': 'Guarniciones',
+    'Pinchos & Menestras': 'Pinchos',
+    'Picaditas para Compartir': 'Picaditas',
+    'Hamburguesas Artesanales': 'Hamburguesas'
   };
   const displayLabels = {
     'Parrilladas Especiales': 'Parrilladas',
+    'Cortes al Carbón': 'Cortes',
+    'Cortes Especiales': 'Cortes',
     'Picaditas para Compartir': 'Picaditas',
     'Hamburguesas Artesanales': 'Hamburguesas',
     'Alitas Crujientes': 'Alitas',
@@ -303,7 +389,8 @@ function renderCategoryButton(category, index) {
   const icon = index === -1 ? 'fa-utensils' : categoryIcon(category.name);
   const iconColor = categoryColors[categoryId] || 'text-gray-300';
   const activeClasses = active ? 'bg-grillRed text-white shadow-md' : 'bg-grillCard text-gray-300 border border-grillBorder';
-  return `<button type="button" title="${escapeHtml(label)}" onclick="filterCategory('${categoryId}', this)" class="cat-btn w-full md:w-auto px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-start gap-1 sm:gap-2 text-left ${activeClasses} hover:bg-grillBorder transition-all"><i class="fa-solid ${icon} ${iconColor} w-4 shrink-0 text-center"></i><span class="hidden sm:inline">${escapeHtml(displayLabel)}</span><span class="sm:hidden">${escapeHtml(compactLabel)}</span></button>`;
+  const seasonalClass = categoryId === 'menu-navideno' ? ' christmas-category-chip' : '';
+  return `<button type="button" title="${escapeHtml(label)}" onclick="filterCategory('${categoryId}', this)" class="cat-btn${seasonalClass} w-full md:w-auto px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-start gap-1 sm:gap-2 text-left ${activeClasses} hover:bg-grillBorder transition-all"><i class="fa-solid ${icon} ${iconColor} w-4 shrink-0 text-center"></i><span class="hidden sm:inline">${escapeHtml(displayLabel)}</span><span class="sm:hidden">${escapeHtml(compactLabel)}</span></button>`;
 }
 
 function imageForProduct(name) {
@@ -322,7 +409,7 @@ function imageForProduct(name) {
     ['matambre de cerdo a la pizza', 'images/matambre_pizza.png'],
     ['matambre', 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=800'],
     ['solominio', 'images/solominio.png'],
-    ['file miño', 'images/filete_mino.png'],
+    ['filete mignon', 'images/filete_mino.png'],
     ['bife de chorizo', 'images/bife_chorizo.png'],
     ['picadita manaba', 'images/picada_manabita.png'],
     ['picadita andina', 'images/picadita_andina.png'],
@@ -454,8 +541,15 @@ function closeDisclosures(except = null) {
   });
 }
 
+function getSauceChoices(productName) {
+  const sauceOptions = window.JHUNAY_SAUCE_OPTIONS;
+  return /(?:alitas?|costillas?)/i.test(productName) && Array.isArray(sauceOptions)
+    ? sauceOptions
+    : [];
+}
+
 function renderProduct(product, categoryName = '') {
-  const image = imageForProduct(product.name);
+  const image = product.image_url || imageForProduct(product.name);
   const compactImage = ['Bebidas', 'Coctelería'].includes(categoryName);
   const imageFrameClass = compactImage ? 'relative flex h-24 items-center justify-center overflow-hidden rounded-[20px] bg-gray-800' : 'relative overflow-hidden rounded-t-xl';
   const imageClass = compactImage ? 'h-24 w-24 shrink-0 rounded-[20px] object-contain' : 'w-full h-40 object-cover bg-gray-800';
@@ -466,23 +560,27 @@ function renderProduct(product, categoryName = '') {
     : null;
   const lowestPrice = Math.min(...product.variants.map(variant => variant.price));
   const imagePriceLabel = singlePrice === null ? `Desde $${lowestPrice.toFixed(2)}` : `$${lowestPrice.toFixed(2)}`;
+  const detailPrice = singlePrice === null ? lowestPrice : singlePrice;
   const hasMultipleVariants = product.variants.length > 1;
   const variantOptionsId = `variant-options-${slugify(product.name)}`;
+  const productChoices = getSauceChoices(product.name).length ? [] : product.choices || [];
+  const guarnicionChoices = product.guarnicionChoices || [];
+  const guarnicionCount = product.guarnicionCount || 0;
   const variantButtons = product.variants.map(variant => {
     const actionLabel = singlePrice !== null ? 'Agregar' : variant.presentation;
     const priceLabel = singlePrice === null ? `<span class="shrink-0 font-bold">$${variant.price.toFixed(2)}</span>` : '';
     const buttonLayout = singlePrice === null ? 'py-2.5 text-sm justify-between' : 'py-3 text-base justify-center';
     const textAlignment = singlePrice === null ? 'text-left' : 'text-center';
     return `
-    <button type="button" data-add-product data-product="${escapeHtml(product.name)}" data-item-name="${escapeHtml(variant.itemName || '')}" data-image="${escapeHtml(image)}" data-presentation="${escapeHtml(variant.presentation)}" data-price="${variant.price}" class="w-full bg-grillRed/10 hover:bg-grillRed text-grillRed hover:text-white border border-grillRed/30 px-3 ${buttonLayout} rounded-xl font-semibold transition-all flex items-center gap-2">
-      <span class="${textAlignment}"><i class="fa-solid fa-plus mr-2"></i>${escapeHtml(actionLabel)}</span>
+    <button type="button" data-add-product data-product="${escapeHtml(product.name)}" data-item-name="${escapeHtml(variant.itemName || '')}" data-image="${escapeHtml(image)}" data-presentation="${escapeHtml(variant.presentation)}" data-price="${variant.price}" class="w-full bg-grillRed hover:bg-grillRedHover text-white px-4 ${buttonLayout} rounded-xl font-bold transition-colors flex items-center gap-2">
+      <span class="${textAlignment}"><i class="fa-solid fa-cart-plus mr-2"></i>${escapeHtml(actionLabel)}</span>
       ${priceLabel}
     </button>`;
   }).join('');
-  const singleChoiceSelect = product.choices?.length
+  const singleChoiceSelect = productChoices?.length
     ? `<label class="block text-sm text-gray-300">Tipo de salsa
       <select data-product-choice data-choice-label="Tipo de salsa" data-choice-detail-label="Salsa" aria-label="Tipo de salsa para ${escapeHtml(product.name)}" class="mt-1 w-full bg-grillDark border border-grillBorder rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-grillGold">
-          ${product.choices.map(choice => `<option value="${escapeHtml(choice)}">${escapeHtml(choice)}</option>`).join('')}
+          ${productChoices.map(choice => `<option value="${escapeHtml(choice)}">${escapeHtml(choice)}</option>`).join('')}
         </select>
       </label>`
     : '';
@@ -515,15 +613,16 @@ function renderProduct(product, categoryName = '') {
   }).join('');
   const choices = [singleChoiceSelect, choiceGroups].filter(Boolean).join('');
   const variants = hasMultipleVariants
-    ? `<button type="button" data-disclosure-toggle aria-expanded="false" aria-controls="${variantOptionsId}" class="w-full bg-grillRed/10 hover:bg-grillRed text-grillRed hover:text-white border border-grillRed/30 px-3 py-3 rounded-xl font-semibold text-base transition-all flex items-center justify-between gap-2"><span><i class="fa-solid fa-plus mr-2"></i>Agregar</span><i data-disclosure-icon class="fa-solid fa-chevron-down text-xs"></i></button>
+    ? `<button type="button" data-disclosure-toggle aria-expanded="false" aria-controls="${variantOptionsId}" class="w-full bg-grillRed hover:bg-grillRedHover px-4 py-3 rounded-xl font-bold text-base text-white transition-colors flex items-center justify-between gap-2"><span><i class="fa-solid fa-cart-plus mr-2"></i>Agregar</span><i data-disclosure-icon class="fa-solid fa-chevron-down text-xs"></i></button>
       <div id="${variantOptionsId}" data-variant-options data-disclosure-panel class="hidden space-y-2">${variantButtons}</div>`
     : variantButtons;
 
-  return `<article class="bg-grillCard border border-grillBorder rounded-xl ${cardOverflowClass} shadow-lg flex flex-col gap-4 hover:border-grillRed/50 transition-all">
-    <div class="${imageFrameClass}">
-      <img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="lazy" class="${imageClass}" onerror="this.onerror=null;this.src='images/parrillada_personal.png'">
+  return `<article data-guarnicion-choices="${escapeHtml(JSON.stringify(guarnicionChoices))}" data-guarnicion-count="${guarnicionCount}" data-modal-choice-groups="${escapeHtml(JSON.stringify(product.modalChoiceGroups || []))}" class="group w-[280px] sm:w-[320px] flex-none snap-start bg-grillCard border border-grillBorder rounded-xl ${cardOverflowClass} shadow-lg flex flex-col gap-4 hover:border-grillRed/50 transition-all">
+    <button type="button" data-product-details-trigger data-product-name="${escapeHtml(product.name)}" data-product-description="${escapeHtml(product.description || '')}" data-product-image="${escapeHtml(image)}" data-product-price="${detailPrice}" aria-label="Ver detalle de ${escapeHtml(product.name)}" class="${imageFrameClass} w-full cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-grillGold">
+      <img src="${escapeHtml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="${imageClass} transition-transform duration-300 hover:scale-105" onerror="this.onerror=null;this.src='images/parrillada_personal.png'">
       <span class="absolute top-3 right-3 rounded-full border border-red-300 bg-grillRed px-3 py-1 text-sm font-bold text-white shadow-lg shadow-red-950/40">${imagePriceLabel}</span>
-    </div>
+      <span class="absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">Ver detalle</span>
+    </button>
     <div class="px-5 space-y-2">
       <h3 class="font-heading text-lg font-bold text-white">${escapeHtml(product.name)}</h3>
       ${product.description ? `<p class="text-gray-400 text-sm leading-relaxed">${escapeHtml(product.description)}</p>` : ''}
@@ -532,11 +631,42 @@ function renderProduct(product, categoryName = '') {
   </article>`;
 }
 
+function showChristmasMenuPopup(category) {
+  const popup = document.getElementById('christmas-menu-popup');
+  const gallery = document.getElementById('christmas-menu-popup-images');
+  const closeButton = document.getElementById('christmas-menu-popup-close');
+  const menuLink = document.getElementById('christmas-menu-popup-link');
+  const closePopup = () => {
+    popup.classList.add('hidden');
+    popup.classList.remove('flex');
+  };
+
+  gallery.innerHTML = category.products.slice(0, 4).map(product => {
+    const image = product.image_url || imageForProduct(product.name);
+    return `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="eager" decoding="async" onerror="this.onerror=null;this.src='images/parrillada_personal.png'">`;
+  }).join('');
+  menuLink.href = `#section-${category.id}`;
+  closeButton.addEventListener('click', closePopup);
+  menuLink.addEventListener('click', closePopup);
+  popup.addEventListener('click', event => {
+    if (event.target === popup) closePopup();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !popup.classList.contains('hidden')) closePopup();
+  });
+  popup.classList.remove('hidden');
+  popup.classList.add('flex');
+  closeButton.focus();
+}
+
 function renderMenu(categories) {
   const buttons = document.getElementById('menu-category-buttons');
   const main = document.getElementById('menu-content');
   const sectionTitles = {
     'Parrilladas Especiales': 'Parrilladas',
+    PARRILLADAS: 'Parrilladas',
+    'Cortes al Carbón': 'Cortes al Carbón',
+    'Cortes Especiales': 'Cortes al Carbón',
     'Picaditas para Compartir': 'Picaditas',
     'Hamburguesas Artesanales': 'Hamburguesas',
     'Alitas Crujientes': 'Alitas',
@@ -554,6 +684,9 @@ function renderMenu(categories) {
   main.setAttribute('aria-busy', 'false');
   main.classList.remove('hidden');
   filterCategory('all', buttons.querySelector('.cat-btn'));
+
+  const christmasCategory = categories.find(category => category.id.includes('menu-navideno') && category.products.length > 0);
+  if (christmasCategory) showChristmasMenuPopup(christmasCategory);
 
   document.addEventListener('click', event => {
     if (event.target.closest('[data-disclosure-toggle], [data-disclosure-panel], [data-variant-options], [data-add-product]')) return;
@@ -591,6 +724,21 @@ function renderMenu(categories) {
     }
 
     const button = event.target.closest('[data-add-product]');
+    const productDetailsButton = event.target.closest('[data-product-details-trigger]');
+    if (productDetailsButton) {
+      const productCard = productDetailsButton.closest('article');
+      window.openProductOrderModal({
+        name: productDetailsButton.dataset.productName,
+        description: productDetailsButton.dataset.productDescription,
+        image: productDetailsButton.dataset.productImage,
+        price: productDetailsButton.dataset.productPrice,
+        sauceChoices: getSauceChoices(productDetailsButton.dataset.productName),
+        guarnicionChoices: JSON.parse(productCard.dataset.guarnicionChoices || '[]'),
+        guarnicionCount: Number(productCard.dataset.guarnicionCount) || 0,
+        modalChoiceGroups: JSON.parse(productCard.dataset.modalChoiceGroups || '[]')
+      }, productDetailsButton);
+      return;
+    }
     if (!button) return;
     const presentation = button.dataset.presentation;
     const card = button.closest('article');
@@ -604,6 +752,9 @@ function renderMenu(categories) {
       setDisclosureOpen(toggle, true);
       return;
     }
+    const invalidRequiredSelect = [...card.querySelectorAll('select[data-product-choice][required]')]
+      .find(select => !select.reportValidity());
+    if (invalidRequiredSelect) return;
 
     const choiceDetails = [
       ...[...card.querySelectorAll('select[data-product-choice]')].map(select => `${select.dataset.choiceDetailLabel || select.dataset.choiceLabel}: ${select.value}`),
@@ -617,7 +768,18 @@ function renderMenu(categories) {
       : presentation === 'Estándar'
       ? button.dataset.product
       : `${button.dataset.product} (${presentation})`);
-    addToCart(itemName, Number(button.dataset.price), button.dataset.image, choiceDetails);
+    window.openProductOrderModal({
+      name: button.dataset.product,
+      cartName: itemName,
+      description: card.querySelector('[data-product-details-trigger]')?.dataset.productDescription || '',
+      image: button.dataset.image,
+      price: button.dataset.price,
+      details: choiceDetails,
+      sauceChoices: getSauceChoices(button.dataset.product),
+      guarnicionChoices: JSON.parse(card.dataset.guarnicionChoices || '[]'),
+      guarnicionCount: Number(card.dataset.guarnicionCount) || 0,
+      modalChoiceGroups: JSON.parse(card.dataset.modalChoiceGroups || '[]')
+    }, button);
     closeDisclosures();
   });
 }
@@ -627,8 +789,90 @@ async function loadMenu() {
   const buttons = document.getElementById('menu-category-buttons');
 
   try {
-    const categories = organizeMenu(parseMenu(window.JHUNAY_MENU_CSV));
-    if (categories.length === 0) throw new Error('El archivo del menú no contiene productos.');
+    const config = window.JHUNAY_PROMOTIONS_CONFIG;
+    if (!config?.supabaseUrl || !config?.supabaseAnonKey) {
+      throw new Error('No se configuró la conexión con Supabase.');
+    }
+
+    const headers = {
+      apikey: config.supabaseAnonKey,
+      Authorization: `Bearer ${config.supabaseAnonKey}`
+    };
+
+    const [categoriesResponse, productsResponse] = await Promise.all([
+      fetch(new URL('/rest/v1/categories', config.supabaseUrl) + '?select=id,name,description,is_available_for_orders&order=id&limit=100', { headers }),
+      fetch(new URL('/rest/v1/products', config.supabaseUrl) + '?select=id,category_id,name,description,price,image_url,is_available,is_visible_in_digital_menu&order=category_id,id&limit=1000', { headers })
+    ]);
+
+    if (!categoriesResponse.ok || !productsResponse.ok) {
+      throw new Error('Supabase rechazó la consulta del menú.');
+    }
+
+    const categoryRows = await categoriesResponse.json();
+    const productRows = await productsResponse.json();
+    if (!Array.isArray(categoryRows) || !Array.isArray(productRows)) {
+      throw new Error('Supabase respondió con un formato inesperado.');
+    }
+
+    const excludedCategoryNames = new Set(['contenedores', 'promociones', 'general']);
+    const guarnicionCategory = categoryRows.find(category => slugify(category.name) === 'guarniciones' && category.is_available_for_orders === true);
+    const guarnicionChoices = guarnicionCategory
+      ? productRows
+        .filter(product => product.category_id === guarnicionCategory.id && product.is_available === true && product.is_visible_in_digital_menu === true)
+        .map(product => product.name)
+      : [];
+    const availableCategories = categoryRows.filter(category => category.is_available_for_orders === true && !excludedCategoryNames.has(category.name.toLocaleLowerCase('es')));
+    const requiresGuarnicion = category => ['parrilladas', 'cortes'].includes(slugify(category.name));
+    if (availableCategories.some(requiresGuarnicion) && guarnicionChoices.length === 0) {
+      throw new Error('No hay guarniciones visibles disponibles para Parrilladas y Cortes.');
+    }
+    const hamburgerCategory = availableCategories.find(category => slugify(category.name) === 'hamburguesas');
+    const burgerTypes = hamburgerCategory
+      ? getBurgerTypes(productRows.filter(product => product.category_id === hamburgerCategory.id && product.is_available === true && product.is_visible_in_digital_menu === true))
+      : [];
+    const comboCategory = availableCategories.find(category => slugify(category.name) === 'combos');
+    const combosWithChoices = comboCategory
+      ? productRows.filter(product => product.category_id === comboCategory.id
+        && product.is_available === true
+        && product.is_visible_in_digital_menu === true
+        && ['combo-1', 'combo-2'].includes(slugify(product.name)))
+      : [];
+    const requiredComboChoiceCount = combosWithChoices.some(product => slugify(product.name) === 'combo-2') ? 2 : 1;
+    if (combosWithChoices.length > 0 && burgerTypes.length < requiredComboChoiceCount) {
+      throw new Error('No hay suficientes tipos de hamburguesa visibles para configurar los combos.');
+    }
+    if (combosWithChoices.length > 0 && (!Array.isArray(window.JHUNAY_SAUCE_OPTIONS) || window.JHUNAY_SAUCE_OPTIONS.length < requiredComboChoiceCount)) {
+      throw new Error('No hay suficientes salsas configuradas para los combos con alitas.');
+    }
+
+    const categories = availableCategories
+      .map(category => {
+        const visibleProducts = productRows
+          .filter(product => product.category_id === category.id && product.is_available === true && product.is_visible_in_digital_menu === true);
+        const products = slugify(category.name) === 'alitas'
+          ? createWingPortions(visibleProducts)
+          : visibleProducts.map(product => ({
+            name: product.name,
+            description: product.description || '',
+            image_url: product.image_url || '',
+            guarnicionChoices: requiresGuarnicion(category) ? guarnicionChoices : [],
+            guarnicionCount: requiresGuarnicion(category) ? getGuarnicionCount(product.description) : 0,
+            modalChoiceGroups: slugify(category.name) === 'combos' ? createComboModalChoiceGroups(product.name, burgerTypes) : [],
+            variants: [{
+              presentation: 'Estándar',
+              price: Number(product.price)
+            }]
+          }));
+
+        return {
+          name: category.name,
+          id: slugify(category.name),
+          description: category.description,
+          products
+        };
+      })
+      .filter(category => category.products.length > 0);
+    if (categories.length === 0) throw new Error('Supabase no tiene productos disponibles.');
     renderMenu(categories);
   } catch (error) {
     main.classList.remove('hidden');

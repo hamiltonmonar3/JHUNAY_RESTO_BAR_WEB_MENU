@@ -6,7 +6,7 @@
   let previousFocus = null;
 
   function makeImagesAccessible(root = document) {
-    root.querySelectorAll('main img').forEach(image => {
+    root.querySelectorAll('main img:not([aria-hidden="true"])').forEach(image => {
       image.tabIndex = 0;
       image.setAttribute('role', 'button');
       image.setAttribute('aria-label', `Ampliar imagen: ${image.alt || 'producto'}`);
@@ -40,7 +40,7 @@
     }
 
     const image = event.target.closest('main img');
-    if (image) openPreview(image);
+    if (image && !image.closest('[data-product-details-trigger]')) openPreview(image);
   });
 
   document.addEventListener('keydown', event => {
@@ -50,7 +50,8 @@
     }
 
     if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLImageElement
-      && event.target.matches('main img[role="button"]')) {
+      && event.target.matches('main img[role="button"]')
+      && !event.target.closest('[data-product-details-trigger]')) {
       event.preventDefault();
       openPreview(event.target);
     }

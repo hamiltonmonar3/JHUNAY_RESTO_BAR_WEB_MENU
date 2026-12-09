@@ -1,9 +1,26 @@
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
+do $$
+declare
+  existing_job record;
+begin
+  for existing_job in
+    select jobid
+    from cron.job
+    where jobname in (
+      'jhunay-promotion-dispatch-every-five-minutes',
+      'jhunay-promotion-dispatch-ecuador-10am'
+    )
+  loop
+    perform cron.unschedule(existing_job.jobid);
+  end loop;
+end;
+$$;
+
 select cron.schedule(
-  'jhunay-promotion-dispatch-every-five-minutes',
-  '*/5 * * * *',
+  'jhunay-promotion-dispatch-ecuador-10am',
+  '0 15 * * *',
   $$
     select net.http_post(
       url := (

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JHUNAY RESTO BAR | Menú Digital</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        // Apply theme ASAP to avoid flash (before paint)
+        (function () {
+            const stored = localStorage.getItem('jhunay_theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+            if (theme === 'dark') document.documentElement.classList.add('dark');
+            else document.documentElement.classList.remove('dark');
+        })();
+    </script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        grillDark: 'var(--bg-base)',
+                        grillCard: 'var(--bg-card)',
+                        grillBorder: 'var(--border)',
+                        grillRed: '#ef4444',
+                        grillRedHover: '#dc2626',
+                        grillGold: '#f59e0b',
+                        surface: 'var(--bg-surface)',
+                        muted: 'var(--text-muted)',
+                        ink: 'var(--text-primary)',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ===== Theme tokens ===== */
+        :root, [data-theme="light"] {
+            --bg-base: #f4f1ea;
+            --bg-card: #ffffff;
+            --bg-surface: #faf8f4;
+            --border: #e5dfd3;
+            --text-primary: #1c1917;
+            --text-muted: #6b6560;
+            --text-secondary: #44403c;
+            --hero-overlay: rgba(244, 241, 234, 0.82);
+            --hero-overlay-end: rgba(244, 241, 234, 0.94);
+            --scrollbar-track: #e8e2d6;
+            --scrollbar-thumb: #cfc6b6;
+            --scrollbar-thumb-hover: #b8ae9c;
+            --chip-bg: #ffffff;
+            --chip-text: #44403c;
+            --card-shadow: 0 12px 40px -12px rgba(239, 68, 68, 0.18);
+            --header-bg: rgba(244, 241, 234, 0.92);
+            color-scheme: light;
+        }
+
+        [data-theme="dark"], .dark {
+            --bg-base: #0f0f11;
+            --bg-card: #18181b;
+            --bg-surface: #141416;
+            --border: #27272a;
+            --text-primary: #f5f5f4;
+            --text-muted: #a1a1aa;
+            --text-secondary: #d4d4d8;
+            --hero-overlay: rgba(15, 15, 17, 0.75);
+            --hero-overlay-end: rgba(15, 15, 17, 0.92);
+            --scrollbar-track: #0f0f11;
+            --scrollbar-thumb: #27272a;
+            --scrollbar-thumb-hover: #3f3f46;
+            --chip-bg: #18181b;
+            --chip-text: #e4e4e7;
+            --card-shadow: 0 12px 40px -12px rgba(239, 68, 68, 0.25);
+            --header-bg: rgba(15, 15, 17, 0.95);
+            color-scheme: dark;
+        }
+
+        /* ===== Performance-oriented transitions =====
+           - Prefer transform/opacity (compositor-friendly)
+           - Avoid animating color on large trees
+           - Scope theme transitions to surfaces only
+           - Honor prefers-reduced-motion
+        */
+        :root {
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --dur-fast: 150ms;
+            --dur-theme: 200ms;
+        }
+
+        /* Theme: only paint surfaces, not every text node */
+        body {
+            transition: background-color var(--dur-theme) ease;
+        }
+        header,
+        #menu-categories,
+        #mobile-cart-bar {
+            transition: background-color var(--dur-theme) ease, border-color var(--dur-theme) ease;
+        }
+        .bg-grillCard,
+        .bg-grillDark {
+            transition: background-color var(--dur-theme) ease;
+        }
+        .border-grillBorder {
+            transition: border-color var(--dur-theme) ease;
+        }
+
+        /* Scrollbar (no transition needed) */
+        ::-webkit-scrollbar { width: 8px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+        ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+        .hero-bg {
+            background: linear-gradient(var(--hero-overlay), var(--hero-overlay-end)), url('images/banner.png') center/cover no-repeat;
+        }
+
+        /* Product cards: GPU-friendly hover (transform + opacity-based shadow via filter alternative avoided) */
+        .product-card {
+            transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) ease;
+            will-change: auto;
+            contain: layout style;
+        }
+        .product-card:hover {
+            transform: translate3d(0, -3px, 0);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+        /* Shadow only while hovered — avoids continuous shadow layer cost */
+        .product-card:hover {
+            box-shadow: var(--card-shadow);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .product-card {
+                transition:
+                    transform var(--dur-fast) var(--ease-out),
+                    border-color var(--dur-fast) ease,
+                    box-shadow var(--dur-fast) ease;
+            }
+        }
+
+        /* Category chips: explicit properties, not `all` */
+        .category-chip {
+            transition:
+                background-color var(--dur-fast) ease,
+                border-color var(--dur-fast) ease,
+                color var(--dur-fast) ease,
+                box-shadow var(--dur-fast) ease,
+                transform var(--dur-fast) var(--ease-out);
+            background: var(--chip-bg);
+            color: var(--chip-text);
+            border-color: var(--border);
+        }
+        .category-chip:active {
+            transform: scale(0.97);
+        }
+        .category-chip[aria-selected="true"] {
+            background: linear-gradient(135deg, #ef4444, #f59e0b);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 14px -3px rgba(239, 68, 68, 0.45);
+        }
+
+        /* Toast: opacity + transform only */
+        #toast {
+            transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+            will-change: opacity, transform;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translate3d(-50%, 0, 0);
+        }
+        #toast:not(.show) {
+            will-change: auto;
+        }
+
+        /* Interactive controls: short, property-specific */
+        .btn-press {
+            transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+
+        body.modal-open { overflow: hidden; }
+
+        /* Accessibility: cut motion when requested */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .product-card:hover {
+                transform: none;
+                box-shadow: none;
+            }
+            #toast {
+                transition: none;
+            }
+        }
+
+        /* Light mode: remap gray/white text utilities to theme tokens */
+        [data-theme="light"] body { color: var(--text-primary); }
+        [data-theme="light"] .text-gray-100,
+        [data-theme="light"] .text-gray-200 { color: var(--text-secondary); }
+        [data-theme="light"] .text-gray-300,
+        [data-theme="light"] .text-gray-400,
+        [data-theme="light"] .text-gray-500 { color: var(--text-muted); }
+
+        /* Headings / primary text that used text-white */
+        [data-theme="light"] h1.text-white,
+        [data-theme="light"] h2.text-white,
+        [data-theme="light"] h3.text-white,
+        [data-theme="light"] h4.text-white,
+        [data-theme="light"] .font-heading.text-white,
+        [data-theme="light"] p.text-white,
+        [data-theme="light"] span.text-white,
+        [data-theme="light"] label.text-white,
+        [data-theme="light"] strong.text-white {
+            color: var(--text-primary);
+        }
+
+        /* Keep contrast on photo hero */
+        [data-theme="light"] .hero-bg h2,
+        [data-theme="light"] .hero-bg p,
+        [data-theme="light"] .hero-bg .text-white,
+        [data-theme="light"] .hero-bg .text-gray-400 {
+            color: #fff !important;
+            text-shadow: 0 1px 8px rgba(0,0,0,0.35);
+        }
+
+        /* Solid brand buttons always white text */
+        [data-theme="light"] .bg-grillRed,
+        [data-theme="light"] .bg-grillRedHover,
+        [data-theme="light"] .bg-emerald-600,
+        [data-theme="light"] .bg-emerald-700,
+        [data-theme="light"] .bg-gradient-to-tr {
+            color: #fff;
+        }
+        [data-theme="light"] .bg-gradient-to-tr .fa-fire { color: #fff; }
+
+        /* Price badges on product images */
+        [data-theme="light"] .product-card .bg-grillRed\/95,
+        [data-theme="light"] .product-card [class*="bg-grillRed"] {
+            color: #fff !important;
+        }
+
+        /* Inputs / selects readable */
+        [data-theme="light"] input.text-white,
+        [data-theme="light"] textarea.text-white,
+        [data-theme="light"] select.text-white {
+            color: var(--text-primary) !important;
+        }
+
+        /* Header / sticky bars use theme surface */
+        [data-theme="light"] header,
+        [data-theme="light"] #menu-categories,
+        [data-theme="light"] #mobile-cart-bar {
+            background-color: var(--header-bg);
+        }
+
+        /* Inputs in light mode */
+        [data-theme="light"] input,
+        [data-theme="light"] textarea,
+        [data-theme="light"] select {
+            color: var(--text-primary);
+        }
+        [data-theme="light"] input::placeholder,
+        [data-theme="light"] textarea::placeholder {
+            color: #a8a29e;
+        }
+
+        /* Theme toggle icon swap */
+        [data-theme="dark"] .theme-icon-sun { display: none; }
+        [data-theme="light"] .theme-icon-moon { display: none; }
+    </style>
+</head>
+<body class="bg-grillDark text-ink font-sans antialiased selection:bg-grillRed selection:text-white pb-24">
+
+    <!-- Navigation / Header -->
+    <header class="sticky top-0 z-50 backdrop-blur-md border-b border-grillBorder" style="background-color: var(--header-bg);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-grillRed to-grillGold flex items-center justify-center shadow-lg shadow-grillRed/30">
+                    <i class="fa-solid fa-fire text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-heading font-extrabold text-xl sm:text-2xl tracking-wider text-white">JHUNAY</h1>
+                    <p class="text-xs text-grillGold tracking-widest font-semibold uppercase">Resto Bar & Grill</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <a href="tel:0963969957" class="hidden sm:flex items-center space-x-2 bg-grillCard hover:bg-grillBorder text-gray-200 px-4 py-2 rounded-full border border-grillBorder transition-colors duration-150 text-sm font-medium">
+                    <i class="fa-solid fa-phone text-grillGold"></i>
+                    <span>096 396 9957</span>
+                </a>
+                <button type="button" id="theme-toggle" class="relative bg-grillCard hover:bg-grillBorder text-gray-200 p-3 rounded-full border border-grillBorder transition-colors duration-150 flex items-center justify-center w-11 h-11" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">
+                    <i class="fa-solid fa-sun theme-icon-sun text-grillGold"></i>
+                    <i class="fa-solid fa-moon theme-icon-moon text-grillGold"></i>
+                </button>
+                <button onclick="toggleCartModal()" class="relative bg-grillRed hover:bg-grillRedHover text-white p-3 rounded-full shadow-lg transition-colors duration-150 flex items-center justify-center w-11 h-11" aria-label="Abrir carrito">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span id="cart-badge" class="absolute -top-1 -right-1 bg-grillGold text-grillDark font-bold text-xs w-5 h-5 rounded-full flex items-center justify-center shadow-md hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-bg py-16 sm:py-24 px-4 text-center relative border-b border-grillBorder">
+        <div class="max-w-4xl mx-auto space-y-4">
+            <span class="inline-block bg-grillRed/20 text-grillRed border border-grillRed/30 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full uppercase tracking-widest">
+                Fast Food & Grill Since 1992
+            </span>
+            <h2 class="font-heading text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight">
+                Buen Sabor, en Cada Momento
+            </h2>
+            <p class="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto">
+                Disfruta de las mejores parrilladas al carbón, cortes finos, hamburguesas artesanales y picaditas exclusivas de la casa.
+            </p>
+            <div class="pt-4 flex flex-wrap justify-center gap-3">
+                <a href="#menu-categories" class="bg-grillRed hover:bg-grillRedHover text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-grillRed/30 transition-colors duration-150">
+                    Ver Menú Completo
+                </a>
+                <a href="https://wa.me/593963969957?text=Hola,%20deseo%20hacer%20un%20pedido%20desde%20el%20men%C3%BA%20digital." target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-emerald-600/30 transition-colors duration-150 flex items-center space-x-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i>
+                    <span>Pedir por WhatsApp</span>
+                </a>
+                <button id="promotions-open" type="button" disabled aria-describedby="promotions-button-status" onclick="togglePromotionsModal()" class="bg-grillCard hover:bg-grillBorder border border-grillBorder text-white font-bold px-6 py-3 rounded-xl transition-colors duration-150 flex items-center space-x-2 disabled:cursor-not-allowed disabled:opacity-70">
+                    <i class="fa-solid fa-bell text-grillGold"></i>
+                    <span class="flex flex-col items-start text-left">
+                        <span>Recibir notificaciones</span>
+                        <span id="promotions-button-status" class="text-xs font-medium text-gray-400">Próximamente disponible</span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section id="active-promotions" class="border-b border-grillBorder px-4 py-12 sm:px-6 lg:px-8" aria-labelledby="active-promotions-title">
+        <div class="mx-auto max-w-7xl space-y-6">
+            <div class="border-l-4 border-grillGold pl-4">
+                <h2 id="active-promotions-title" class="font-heading text-2xl font-extrabold text-white sm:text-3xl">Promociones vigentes</h2>
+                <p class="text-sm text-gray-400 sm:text-base">Ofertas especiales de Jhunay Resto Bar.</p>
+            </div>
+            <p id="active-promotions-status" class="text-sm text-gray-400" role="status" aria-live="polite">Cargando promociones…</p>
+            <div id="active-promotions-list" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite"></div>
+        </div>
+    </section>
+
+    <!-- Category Filter + Search Bar -->
+    <nav id="menu-categories" class="sticky top-20 z-40 backdrop-blur-md border-b border-grillBorder py-3 px-4 shadow-md" style="background-color: var(--header-bg);">
+        <div class="mx-auto max-w-7xl space-y-3">
+            <!-- Search -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"></i>
+                <input id="menu-search" type="search" placeholder="Buscar platos, bebidas, salsas..." autocomplete="off"
+                    class="w-full rounded-xl border border-grillBorder bg-grillCard py-3 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 focus:border-grillGold focus:outline-none focus:ring-2 focus:ring-grillGold/30 transition-colors"
+                    aria-label="Buscar en el menú">
+                <button id="menu-search-clear" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 hidden rounded-lg p-1.5 text-gray-400 hover:bg-grillBorder hover:text-white" aria-label="Limpiar búsqueda">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <!-- Category chips (horizontal scroll) -->
+            <div class="relative">
+                <div id="menu-category-chips" class="flex gap-2 overflow-x-auto pb-1 scrollbar-hide snap-x snap-mandatory" role="listbox" aria-label="Categorías del menú" style="scrollbar-width: none; -ms-overflow-style: none;">
+                    <!-- chips injected by JS -->
+                    <div class="h-10 w-28 shrink-0 rounded-full bg-grillCard border border-grillBorder animate-pulse"></div>
+                    <div class="h-10 w-24 shrink-0 rounded-full bg-grillCard border border-grillBorder animate-pulse"></div>
+                    <div class="h-10 w-32 shrink-0 rounded-full bg-grillCard border border-grillBorder animate-pulse"></div>
+                    <div class="h-10 w-28 shrink-0 rounded-full bg-grillCard border border-grillBorder animate-pulse"></div>
+                </div>
+            </div>
+            <p id="menu-filter-status" class="text-xs text-gray-500 hidden" role="status" aria-live="polite"></p>
+        </div>
+    </nav>
+
+    <!-- Main Menu Sections -->
+    <main id="menu-content" aria-busy="true" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
+        <!-- Loading skeleton -->
+        <div id="menu-loading" class="space-y-12" aria-hidden="false">
+            <div class="space-y-4">
+                <div class="h-8 w-64 bg-grillBorder/60 rounded-lg animate-pulse"></div>
+                <div class="h-4 w-40 bg-grillBorder/40 rounded animate-pulse"></div>
+                <div class="flex gap-5 overflow-hidden">
+                    <div class="w-[280px] sm:w-[320px] flex-none h-80 bg-grillCard border border-grillBorder rounded-xl animate-pulse"></div>
+                    <div class="w-[280px] sm:w-[320px] flex-none h-80 bg-grillCard border border-grillBorder rounded-xl animate-pulse"></div>
+                    <div class="w-[280px] sm:w-[320px] flex-none h-80 bg-grillCard border border-grillBorder rounded-xl animate-pulse hidden sm:block"></div>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <div class="h-8 w-48 bg-grillBorder/60 rounded-lg animate-pulse"></div>
+                <div class="flex gap-5 overflow-hidden">
+                    <div class="w-[280px] sm:w-[320px] flex-none h-80 bg-grillCard border border-grillBorder rounded-xl animate-pulse"></div>
+                    <div class="w-[280px] sm:w-[320px] flex-none h-80 bg-grillCard border border-grillBorder rounded-xl animate-pulse"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer / Contact -->
+    <footer class="bg-grillCard border-t border-grillBorder mt-20 pt-12 pb-16 px-4">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+            <div class="space-y-3">
+                <div class="flex items-center justify-center md:justify-start space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-grillRed to-grillGold flex items-center justify-center">
+                        <i class="fa-solid fa-fire text-white"></i>
+                    </div>
+                    <span class="font-heading font-black text-xl tracking-wider text-white">JHUNAY RESTO BAR</span>
+                </div>
+                <p class="text-gray-400 text-sm">Fast Food & Grill Since 1992. El mejor sabor y ambiente familiar para disfrutar cada momento.</p>
+            </div>
+            
+            <div class="space-y-3">
+                <h4 class="font-heading font-bold text-white text-base">Contacto & Pedidos</h4>
+                <p class="text-gray-300 text-sm flex items-center justify-center md:justify-start space-x-2">
+                    <i class="fa-solid fa-phone text-grillGold"></i>
+                    <span>Pedidos & Reservas: <strong>096 396 9957</strong></span>
+                </p>
+                <div class="flex justify-center md:justify-start space-x-4 pt-2">
+                    <a href="https://tiktok.com/@Jhunaygrill" target="_blank" class="w-9 h-9 rounded-full bg-grillBorder flex items-center justify-center text-gray-300 hover:text-white hover:bg-grillRed transition-all"><i class="fa-brands fa-tiktok"></i></a>
+                    <a href="https://facebook.com" target="_blank" class="w-9 h-9 rounded-full bg-grillBorder flex items-center justify-center text-gray-300 hover:text-white hover:bg-grillRed transition-all"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://wa.me/593963969957" target="_blank" class="w-9 h-9 rounded-full bg-grillBorder flex items-center justify-center text-gray-300 hover:text-white hover:bg-emerald-600 transition-all"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="font-heading font-bold text-white text-base">Redes Sociales</h4>
+                <p class="text-gray-400 text-sm">TikTok: @Jhunaygrill | @Jhunay-biker</p>
+                <p class="text-gray-400 text-sm">Facebook: Jhunay grill</p>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto border-t border-grillBorder mt-8 pt-6 text-center text-xs text-gray-500">
+            &copy; 1992 - 2026 JHUNAY RESTO BAR. Todos los derechos reservados.
+        </div>
+    </footer>
+
+    <div id="promotions-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="promotions-title">
+        <div class="w-full max-w-md rounded-2xl border border-grillBorder bg-grillCard p-6 shadow-2xl">
+            <div class="mb-5 flex items-start justify-between gap-4">
+                <div>
+                    <p class="mb-1 text-xs font-bold uppercase tracking-widest text-grillGold">JHUNAY RESTO BAR</p>
+                    <h2 id="promotions-title" class="font-heading text-2xl font-bold text-white">Promociones por WhatsApp</h2>
+                </div>
+                <button type="button" onclick="closePromotionsModal()" aria-label="Cerrar registro de promociones" class="rounded-lg p-2 text-gray-400 hover:bg-grillBorder hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="mb-5 text-sm leading-relaxed text-gray-300">Entérate de promociones como Martes de Alitas 2x1 y descuentos en menestras.</p>
+            <form id="promotions-form" class="space-y-4" novalidate>
+                <div>
+                    <label for="promotions-phone" class="mb-1 block text-sm font-semibold text-white">Tu número de WhatsApp</label>
+                    <input id="promotions-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXX o +593 9XXXXXXXX" required class="w-full rounded-xl border border-grillBorder bg-grillDark px-4 py-3 text-white placeholder:text-gray-500 focus:border-grillGold focus:outline-none">
+                    <p class="mt-1 text-xs text-gray-400">Usaremos el código de país de Ecuador (+593).</p>
+                </div>
+                <label class="flex items-start gap-3 text-sm leading-relaxed text-gray-300">
+                    <input id="promotions-consent" name="consent" type="checkbox" required class="mt-1 h-4 w-4 shrink-0 accent-red-500">
+                    <span>Acepto recibir promociones de Jhunay Resto Bar por WhatsApp. Puedo darme de baja en cualquier momento respondiendo <strong class="text-white">BAJA</strong>.</span>
+                </label>
+                <div aria-hidden="true" style="position:absolute;left:-10000px" tabindex="-1">
+                    <label for="promotions-website">Deja este campo vacío</label>
+                    <input id="promotions-website" name="website" type="text" autocomplete="off" tabindex="-1">
+                </div>
+                <p id="promotions-status" class="min-h-5 text-sm" role="status" aria-live="polite"></p>
+                <button id="promotions-submit" type="submit" class="w-full rounded-xl bg-grillRed px-4 py-3 font-bold text-white transition-colors hover:bg-grillRedHover disabled:cursor-wait disabled:opacity-60">
+                    <i class="fa-brands fa-whatsapp mr-2"></i>Registrarme
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="product-modal" class="fixed inset-0 z-[80] hidden items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="product-modal-name">
+        <div class="my-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-grillBorder bg-grillCard shadow-2xl">
+            <div class="flex items-center justify-between border-b border-grillBorder px-5 py-4">
+                <p class="text-xs font-bold uppercase tracking-widest text-grillGold">Detalle del producto</p>
+                <button id="product-modal-close" type="button" class="rounded-lg p-2 text-gray-400 transition-colors hover:bg-grillBorder hover:text-white" aria-label="Cerrar detalle del producto">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid md:grid-cols-2">
+                <img data-product-modal-image src="" alt="" class="h-56 w-full bg-grillDark object-cover md:h-full md:min-h-[420px]">
+                <div class="space-y-5 p-5 sm:p-7">
+                    <div>
+                        <h2 id="product-modal-name" class="font-heading text-2xl font-extrabold text-white sm:text-3xl"></h2>
+                        <p data-product-modal-price class="mt-2 text-xl font-bold text-grillGold"></p>
+                        <p data-product-modal-description class="mt-3 text-sm leading-relaxed text-gray-300"></p>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="product-modal-quantity" class="mb-2 block text-sm font-semibold text-white">Cantidad</label>
+                            <div class="flex max-w-40 items-center rounded-xl border border-grillBorder bg-grillDark p-1">
+                                <button type="button" data-quantity-step="-1" class="flex h-10 w-10 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-grillBorder hover:text-white" aria-label="Quitar una unidad">
+                                    <i class="fa-solid fa-minus text-xs"></i>
+                                </button>
+                                <input id="product-modal-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric" aria-label="Cantidad de productos" class="h-10 w-full min-w-0 bg-transparent text-center font-bold text-white focus:outline-none">
+                                <button type="button" data-quantity-step="1" class="flex h-10 w-10 items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-grillBorder hover:text-white" aria-label="Agregar una unidad">
+                                    <i class="fa-solid fa-plus text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="product-kitchen-note" class="mb-2 block text-sm font-semibold text-white">Nota de cocina <span class="font-normal text-gray-500">(opcional)</span></label>
+                            <textarea id="product-kitchen-note" rows="3" maxlength="250" placeholder="Ej.: sin cebolla, salsa aparte..." class="w-full resize-y rounded-xl border border-grillBorder bg-grillDark px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:border-grillGold focus:outline-none"></textarea>
+                        </div>
+                    </div>
+                    <button id="product-modal-add" type="button" class="flex w-full items-center justify-center gap-2 rounded-xl bg-grillRed px-4 py-3.5 font-bold text-white shadow-lg shadow-grillRed/20 transition-colors hover:bg-grillRedHover">
+                        <i class="fa-solid fa-cart-plus"></i>
+                        <span>Agregar al carrito</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="image-preview-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/90 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Vista ampliada de imagen">
+        <button id="image-preview-close" type="button" class="absolute right-4 top-4 z-10 rounded-full bg-black/60 p-3 text-2xl text-white hover:bg-black/80" aria-label="Cerrar imagen ampliada">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <figure class="flex max-h-full max-w-full flex-col items-center gap-3">
+            <img id="image-preview" class="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl" alt="">
+            <figcaption id="image-preview-caption" class="text-center text-sm font-semibold text-white"></figcaption>
+        </figure>
+    </div>
+
+    <!-- Cart Modal / Floating Drawer -->
+    <div id="cart-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex justify-end transition-opacity duration-200">
+        <div class="bg-grillCard w-full max-w-md h-full flex flex-col border-l border-grillBorder shadow-2xl">
+            <div class="p-5 border-b border-grillBorder flex items-center justify-between bg-grillDark">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-cart-shopping text-grillRed"></i>
+                    <h3 class="font-heading font-bold text-lg text-white">Tu Pedido Actual</h3>
+                </div>
+                <button onclick="toggleCartModal()" class="text-gray-400 hover:text-white p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4 divide-y divide-grillBorder">
+                <!-- Cart items dynamically injected -->
+                <p id="empty-cart-msg" class="text-gray-500 text-center py-10">Tu carrito está vacío. ¡Agrega tus platos favoritos!</p>
+            </div>
+
+            <div class="p-5 border-t border-grillBorder bg-grillDark space-y-4">
+                <div class="flex justify-between items-center text-lg font-bold">
+                    <span class="text-gray-300">Total a Pagar:</span>
+                    <span id="cart-total" class="text-grillGold font-heading text-2xl">$0.00</span>
+                </div>
+                <button onclick="sendWhatsAppOrder()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-colors duration-150">
+                    <i class="fa-brands fa-whatsapp text-xl"></i>
+                    <span>Enviar Pedido por WhatsApp</span>
+                </button>
+                <button onclick="clearCart()" class="w-full bg-grillBorder hover:bg-gray-700 text-gray-300 font-semibold py-2 rounded-xl text-xs transition-colors duration-150">
+                    Vaciar Carrito
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Toast notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 z-[90] -translate-x-1/2 hidden max-w-sm rounded-xl border border-grillBorder bg-grillCard px-5 py-3.5 text-sm font-medium text-white shadow-2xl opacity-0 translate-y-4" role="status" aria-live="polite">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-message">Agregado al pedido</span>
+        </div>
+    </div>
+
+    <!-- Mobile sticky cart bar -->
+    <div id="mobile-cart-bar" class="fixed bottom-0 inset-x-0 z-40 hidden border-t border-grillBorder backdrop-blur-md px-4 py-3 sm:hidden" style="background-color: var(--header-bg);">
+        <button type="button" onclick="toggleCartModal()" class="flex w-full items-center justify-between gap-3 rounded-xl bg-grillRed px-4 py-3.5 font-bold text-white shadow-lg shadow-grillRed/30">
+            <span class="flex items-center gap-2">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <span id="mobile-cart-count">0</span> items
+            </span>
+            <span id="mobile-cart-total" class="font-heading text-lg">$0.00</span>
+        </button>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        /* ===== Theme controller (auto + manual) ===== */
+        const THEME_KEY = 'jhunay_theme';
+
+        function getPreferredTheme() {
+            const stored = localStorage.getItem(THEME_KEY);
+            if (stored === 'light' || stored === 'dark') return stored;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            root.setAttribute('data-theme', theme);
+            root.classList.toggle('dark', theme === 'dark');
+            const toggle = document.getElementById('theme-toggle');
+            if (toggle) {
+                toggle.setAttribute('aria-label', theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+                toggle.title = theme === 'dark' ? 'Modo claro' : 'Modo oscuro';
+            }
+        }
+
+        function setTheme(theme) {
+            localStorage.setItem(THEME_KEY, theme);
+            applyTheme(theme);
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'dark';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        // Sync with system changes only when user has not forced a preference
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+            if (!localStorage.getItem(THEME_KEY)) {
+                applyTheme(e.matches ? 'dark' : 'light');
+            }
+        });
+
+        // Wire toggle button when DOM ready
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme(getPreferredTheme());
+            document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
+        });
+
+        const CART_KEY = 'jhunay_cart_v1';
+        let cart = [];
+
+        try {
+            const saved = localStorage.getItem(CART_KEY);
+            if (saved) cart = JSON.parse(saved);
+        } catch (_) {}
+
+        function persistCart() {
+            try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {}
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-message');
+            if (!toast || !msg) return;
+            msg.textContent = message;
+            toast.classList.remove('hidden');
+            requestAnimationFrame(() => toast.classList.add('show'));
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2200);
+        }
+
+        // Category + Search (used by menu.js)
+        let currentCategory = 'all';
+        let currentSearch = '';
+
+        function filterCategory(categoryId) {
+            currentCategory = categoryId || 'all';
+            applyFilters();
+            // Update chips
+            document.querySelectorAll('[data-category-chip]').forEach(chip => {
+                const selected = chip.dataset.categoryId === currentCategory;
+                chip.setAttribute('aria-selected', String(selected));
+            });
+            // Scroll to section if not searching
+            if (!currentSearch) {
+                const target = currentCategory === 'all'
+                    ? document.querySelector('.menu-section')
+                    : document.querySelector(`.menu-section[data-category="${currentCategory}"]`);
+                if (target) {
+                    const headerH = document.querySelector('body > header')?.offsetHeight || 0;
+                    const navH = document.getElementById('menu-categories')?.offsetHeight || 0;
+                    const top = window.scrollY + target.getBoundingClientRect().top - headerH - navH - 12;
+                    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                }
+            }
+        }
+
+        function applyFilters() {
+            const query = currentSearch.trim().toLowerCase();
+            const sections = document.querySelectorAll('.menu-section');
+            let visibleProducts = 0;
+            let visibleSections = 0;
+
+            sections.forEach(sec => {
+                const catMatch = currentCategory === 'all' || sec.dataset.category === currentCategory;
+                let sectionHasVisible = false;
+                sec.querySelectorAll('article').forEach(card => {
+                    const name = (card.dataset.productName || card.querySelector('h3')?.textContent || '').toLowerCase();
+                    const desc = (card.dataset.productDesc || card.querySelector('p')?.textContent || '').toLowerCase();
+                    const textMatch = !query || name.includes(query) || desc.includes(query);
+                    const show = catMatch && textMatch;
+                    card.classList.toggle('hidden', !show);
+                    if (show) {
+                        sectionHasVisible = true;
+                        visibleProducts += 1;
+                    }
+                });
+                const showSection = catMatch && (sectionHasVisible || !query);
+                sec.classList.toggle('hidden', !showSection);
+                if (showSection && sectionHasVisible) visibleSections += 1;
+            });
+
+            const status = document.getElementById('menu-filter-status');
+            if (status) {
+                if (query) {
+                    status.textContent = visibleProducts === 0
+                        ? `No se encontraron resultados para “${currentSearch.trim()}”`
+                        : `${visibleProducts} resultado${visibleProducts === 1 ? '' : 's'} para “${currentSearch.trim()}”`;
+                    status.classList.remove('hidden');
+                } else {
+                    status.classList.add('hidden');
+                }
+            }
+        }
+
+        // Product modal
+        let selectedProductForOrder = null;
+        let productModalReturnFocus = null;
+
+        function openProductModal(productButton) {
+            selectedProductForOrder = {
+                name: productButton.dataset.productName,
+                description: productButton.dataset.productDescription,
+                image: productButton.dataset.productImage,
+                price: Number(productButton.dataset.productPrice)
+            };
+            productModalReturnFocus = productButton;
+            document.querySelector('[data-product-modal-image]').src = selectedProductForOrder.image;
+            document.querySelector('[data-product-modal-image]').alt = selectedProductForOrder.name;
+            document.querySelector('[data-product-modal-description]').textContent = selectedProductForOrder.description;
+            document.querySelector('[data-product-modal-price]').textContent = `$${selectedProductForOrder.price.toFixed(2)}`;
+            document.getElementById('product-modal-name').textContent = selectedProductForOrder.name;
+            document.getElementById('product-modal-quantity').value = '1';
+            document.getElementById('product-kitchen-note').value = '';
+            const modal = document.getElementById('product-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('modal-open');
+            document.getElementById('product-modal-close').focus();
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('product-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('modal-open');
+            selectedProductForOrder = null;
+            const returnFocus = productModalReturnFocus;
+            productModalReturnFocus = null;
+            returnFocus?.focus();
+        }
+
+        function escapeCartText(value) {
+            return String(value).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[c]);
+        }
+
+        function toggleCartModal() {
+            const modal = document.getElementById('cart-modal');
+            const opening = modal.classList.contains('hidden');
+            modal.classList.toggle('hidden');
+            document.body.classList.toggle('modal-open', opening);
+        }
+
+        function addToCart(name, price, img, details = [], quantity = 1) {
+            const detailsKey = JSON.stringify(details);
+            const existing = cart.find(item => item.name === name && JSON.stringify(item.details || []) === detailsKey);
+            if (existing) {
+                existing.qty += quantity;
+            } else {
+                cart.push({ name, price, qty: quantity, img, details });
+            }
+            updateCartUI();
+            showToast(quantity > 1 ? `${quantity}× ${name} agregados` : `${name} agregado al pedido`);
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-items-container');
+            const badge = document.getElementById('cart-badge');
+            const totalEl = document.getElementById('cart-total');
+            const mobileBar = document.getElementById('mobile-cart-bar');
+            const mobileCount = document.getElementById('mobile-cart-count');
+            const mobileTotal = document.getElementById('mobile-cart-total');
+
+            const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+            let total = 0;
+
+            if (totalItems > 0) {
+                badge.innerText = totalItems > 99 ? '99+' : totalItems;
+                badge.classList.remove('hidden');
+                if (mobileBar) {
+                    mobileBar.classList.remove('hidden');
+                    mobileCount.textContent = totalItems;
+                }
+            } else {
+                badge.classList.add('hidden');
+                if (mobileBar) mobileBar.classList.add('hidden');
+            }
+
+            if (cart.length === 0) {
+                container.innerHTML = `<p id="empty-cart-msg" class="text-gray-500 text-center py-10">Tu carrito está vacío. ¡Agrega tus platos favoritos!</p>`;
+                totalEl.innerText = '$0.00';
+                if (mobileTotal) mobileTotal.textContent = '$0.00';
+                persistCart();
+                return;
+            }
+
+            let html = '';
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.qty;
+                total += itemTotal;
+                const priceSummary = item.qty > 1
+                    ? `$${itemTotal.toFixed(2)} total · ${item.qty} × $${item.price.toFixed(2)}`
+                    : `$${itemTotal.toFixed(2)}`;
+                const details = (item.details || []).map(escapeCartText).join('<br>');
+                html += `
+                    <div class="flex items-center justify-between pt-4 first:pt-0 gap-3">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <img src="${escapeCartText(item.img)}" alt="" class="w-12 h-12 object-cover rounded-xl border border-grillBorder shrink-0" onerror="this.src='https://placehold.co/100x100/18181b/f59e0b?text=Item'">
+                            <div class="min-w-0">
+                                <h4 class="font-heading font-bold text-sm text-white truncate">${escapeCartText(item.name)}</h4>
+                                <p class="text-xs font-semibold text-grillGold">${priceSummary}</p>
+                                ${details ? `<div class="mt-1 text-xs leading-relaxed text-gray-400">${details}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2 shrink-0">
+                            <button onclick="updateQty(${index}, -1)" class="w-8 h-8 rounded-lg bg-grillBorder text-gray-300 hover:text-white flex items-center justify-center text-sm" aria-label="Quitar uno">−</button>
+                            <span class="text-sm font-bold w-6 text-center">${item.qty}</span>
+                            <button onclick="updateQty(${index}, 1)" class="w-8 h-8 rounded-lg bg-grillBorder text-gray-300 hover:text-white flex items-center justify-center text-sm" aria-label="Agregar uno">+</button>
+                        </div>
+                    </div>`;
+            });
+
+            container.innerHTML = html;
+            totalEl.innerText = '$' + total.toFixed(2);
+            if (mobileTotal) mobileTotal.textContent = '$' + total.toFixed(2);
+            persistCart();
+        }
+
+        function updateQty(index, change) {
+            cart[index].qty += change;
+            if (cart[index].qty <= 0) cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartUI();
+            showToast('Carrito vaciado');
+        }
+
+        function sendWhatsAppOrder() {
+            if (cart.length === 0) {
+                alert('Tu carrito está vacío.');
+                return;
+            }
+            let message = 'Hola Jhunay Resto Bar! Deseo realizar el siguiente pedido:\\n\\n';
+            let total = 0;
+            cart.forEach(item => {
+                const sub = item.price * item.qty;
+                total += sub;
+                message += `- ${item.qty}x ${item.name} ($${sub.toFixed(2)})\\n`;
+                (item.details || []).forEach(d => { message += `  ${d}\\n`; });
+            });
+            message += `\\n*Total a Pagar:* $${total.toFixed(2)}\\n\\n(Enviado desde el Menú Digital)`;
+            const url = `https://wa.me/593963969957?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+        }
+
+        // Product modal listeners
+        document.getElementById('product-modal-close').addEventListener('click', closeProductModal);
+        document.getElementById('product-modal').addEventListener('click', e => {
+            if (e.target.id === 'product-modal') closeProductModal();
+        });
+        document.getElementById('product-modal').addEventListener('click', e => {
+            const step = e.target.closest('[data-quantity-step]');
+            if (!step) return;
+            const input = document.getElementById('product-modal-quantity');
+            const next = Number(input.value) + Number(step.dataset.quantityStep);
+            input.value = String(Math.min(99, Math.max(1, next)));
+        });
+        document.getElementById('product-modal-add').addEventListener('click', () => {
+            const input = document.getElementById('product-modal-quantity');
+            if (!selectedProductForOrder || !input.reportValidity()) return;
+            const qty = Number(input.value);
+            if (!Number.isInteger(qty) || qty < 1 || qty > 99) { input.focus(); return; }
+            const note = document.getElementById('product-kitchen-note').value.trim();
+            const details = note ? [`Nota de cocina: ${note}`] : [];
+            addToCart(selectedProductForOrder.name, selectedProductForOrder.price, selectedProductForOrder.image, details, qty);
+            closeProductModal();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !document.getElementById('product-modal').classList.contains('hidden')) {
+                closeProductModal();
+            }
+            if (e.key === 'Escape' && !document.getElementById('cart-modal').classList.contains('hidden')) {
+                toggleCartModal();
+            }
+        });
+
+        // Search input
+        const searchInput = document.getElementById('menu-search');
+        const searchClear = document.getElementById('menu-search-clear');
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                currentSearch = searchInput.value;
+                searchClear.classList.toggle('hidden', !currentSearch);
+                applyFilters();
+            });
+            searchClear?.addEventListener('click', () => {
+                searchInput.value = '';
+                currentSearch = '';
+                searchClear.classList.add('hidden');
+                applyFilters();
+                searchInput.focus();
+            });
+        }
+
+        // Init cart UI from localStorage
+        updateCartUI();
+    </script>
+    <script src="js/promotions-config.js"></script>
+    <script src="js/promotions-table.js"></script>
+    <script src="js/promotions.js"></script>
+    <script src="js/menu-data.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/image-preview.js"></script>
+</body>
+</html>
