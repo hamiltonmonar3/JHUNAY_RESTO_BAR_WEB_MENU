@@ -280,7 +280,7 @@
 
     <!-- Category Filter Bar -->
     <nav id="menu-categories" class="sticky top-20 z-40 bg-grillDark/95 backdrop-blur-md border-b border-grillBorder py-3 px-4 shadow-md">
-        <div id="menu-category-buttons" class="max-w-7xl mx-auto grid grid-cols-3 sm:grid-cols-4 md:flex md:flex-wrap gap-2 min-w-0 justify-center">
+        <div id="menu-category-buttons" class="max-w-7xl mx-auto flex flex-nowrap gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
         </div>
     </nav>
 
@@ -1152,9 +1152,14 @@
                     label.className = 'block text-sm font-semibold text-white';
                     label.textContent = count > 1 ? `${prompt} ${index + 1}` : prompt;
 
+                    const selectWrapper = document.createElement('div');
+                    selectWrapper.className = 'relative mt-2';
+
                     const select = document.createElement('select');
                     select.required = true;
-                    select.className = 'mt-2 w-full rounded-xl border border-grillBorder bg-grillDark px-3 py-2.5 text-white focus:border-grillGold focus:outline-none focus:ring-2 focus:ring-grillGold/30';
+                    select.className = 'sr-only';
+                    select.tabIndex = -1;
+                    select.setAttribute('aria-hidden', 'true');
                     select.dataset.orderDetailLabel = count > 1 ? `${detailLabel} ${index + 1}` : detailLabel;
                     if (groupKey) {
                         select.dataset.orderChoiceGroup = groupKey;
@@ -1174,22 +1179,191 @@
                         option.textContent = choice;
                         select.append(option);
                     });
-                    label.append(select);
+
+                    const selectTrigger = document.createElement('button');
+                    selectTrigger.type = 'button';
+                    selectTrigger.className = 'flex w-full items-center justify-between rounded-xl border border-grillBorder bg-grillDark px-3 py-2.5 text-left text-white focus:border-grillGold focus:outline-none focus:ring-2 focus:ring-grillGold/30';
+                    selectTrigger.textContent = placeholderText;
+                    selectTrigger.setAttribute('aria-haspopup', 'listbox');
+                    selectTrigger.setAttribute('aria-expanded', 'false');
+
+                    const selectIcon = document.createElement('i');
+                    selectIcon.className = 'fa-solid fa-chevron-down pointer-events-none ml-2 text-sm text-gray-400';
+                    selectIcon.setAttribute('aria-hidden', 'true');
+                    selectTrigger.append(selectIcon);
+
+                    const selectMenu = document.createElement('div');
+                    selectMenu.className = 'absolute left-0 right-0 z-20 mt-1 hidden max-h-56 overflow-y-auto rounded-xl border border-grillBorder bg-grillDark p-1 shadow-xl';
+                    selectMenu.setAttribute('role', 'listbox');
+                    choices.forEach(choice => {
+                        const choiceButton = document.createElement('button');
+                        choiceButton.type = 'button';
+                        choiceButton.className = 'w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-grillBorder focus:bg-grillBorder focus:outline-none';
+                        choiceButton.textContent = choice;
+                        choiceButton.setAttribute('role', 'option');
+                        choiceButton.addEventListener('click', () => {
+                            select.value = choice;
+                            selectTrigger.childNodes[0].textContent = choice;
+                            selectMenu.classList.add('hidden');
+                            selectTrigger.setAttribute('aria-expanded', 'false');
+                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                        });
+                        selectMenu.append(choiceButton);
+                    });
+
+                    selectTrigger.addEventListener('click', () => {
+                        const isOpen = !selectMenu.classList.contains('hidden');
+                        selectMenu.classList.toggle('hidden', isOpen);
+                        selectTrigger.setAttribute('aria-expanded', String(!isOpen));
+                    });
+                    selectWrapper.addEventListener('focusout', event => {
+                        if (!selectWrapper.contains(event.relatedTarget)) {
+                            selectMenu.classList.add('hidden');
+                            selectTrigger.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+
+                    selectWrapper.append(select, selectTrigger, selectMenu);
+                    label.append(selectWrapper);
                     optionsContainer.append(label);
                 }
+            };
+            const addRequiredMultiSelect = (prompt, detailLabel, choices, count, groupKey) => {
+                if (choices.length === 0 || count < 1) return;
+
+                const fieldset = document.createElement('fieldset');
+                fieldset.className = 'space-y-2';
+
+                const legend = document.createElement('legend');
+                legend.className = 'text-sm font-semibold text-white';
+                legend.textContent = prompt;
+                fieldset.append(legend);
+
+                const hiddenSelects = [];
+                for (let index = 0; index < count; index += 1) {
+                    const select = document.createElement('select');
+                    select.required = true;
+                    select.className = 'sr-only';
+                    select.tabIndex = -1;
+                    select.setAttribute('aria-hidden', 'true');
+                    select.dataset.orderDetailLabel = `${detailLabel} ${index + 1}`;
+                    select.dataset.orderChoiceGroup = groupKey;
+                    select.dataset.orderChoiceUnique = 'true';
+                    select.dataset.orderChoiceAllowDuplicate = 'true';
+
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = 'Selecciona una opción';
+                    placeholder.disabled = true;
+                    placeholder.selected = true;
+                    select.append(placeholder);
+                    choices.forEach(choice => {
+                        const option = document.createElement('option');
+                        option.value = choice;
+                        option.textContent = choice;
+                        select.append(option);
+                    });
+                    hiddenSelects.push(select);
+                    fieldset.append(select);
+                }
+
+                const selectWrapper = document.createElement('div');
+                selectWrapper.className = 'relative';
+
+                const selectTrigger = document.createElement('button');
+                selectTrigger.type = 'button';
+                selectTrigger.className = 'flex w-full items-center justify-between rounded-xl border border-grillBorder bg-grillDark px-3 py-2.5 text-left text-white focus:border-grillGold focus:outline-none focus:ring-2 focus:ring-grillGold/30';
+                selectTrigger.textContent = `Selecciona hasta ${count} opciones`;
+                selectTrigger.setAttribute('aria-haspopup', 'listbox');
+                selectTrigger.setAttribute('aria-expanded', 'false');
+
+                const selectIcon = document.createElement('i');
+                selectIcon.className = 'fa-solid fa-chevron-down pointer-events-none ml-2 text-sm text-gray-400';
+                selectIcon.setAttribute('aria-hidden', 'true');
+                selectTrigger.append(selectIcon);
+
+                const selectMenu = document.createElement('div');
+                selectMenu.className = 'absolute left-0 right-0 z-20 mt-1 hidden max-h-56 overflow-y-auto rounded-xl border border-grillBorder bg-grillDark p-1 shadow-xl';
+                selectMenu.setAttribute('role', 'listbox');
+                selectMenu.setAttribute('aria-multiselectable', 'true');
+
+                const choiceInputs = choices.map(choice => {
+                    const choiceLabel = document.createElement('label');
+                    choiceLabel.className = 'flex cursor-pointer items-center gap-3 rounded-xl border border-grillBorder bg-grillDark px-3 py-2.5 text-sm text-white transition-colors hover:border-grillGold';
+
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.value = choice;
+                    input.name = groupKey;
+                    input.className = 'h-5 w-5 accent-grillRed';
+                    input.setAttribute('aria-label', `${choice} para ${prompt}`);
+
+                    const text = document.createElement('span');
+                    text.textContent = choice;
+                    choiceLabel.append(input, text);
+                    selectMenu.append(choiceLabel);
+
+                    input.addEventListener('change', () => {
+                        const selectedInputs = choiceInputs.filter(choiceInput => choiceInput.checked);
+                        if (selectedInputs.length > count) {
+                            input.checked = false;
+                            return;
+                        }
+
+                        const selectedValues = selectedInputs.map(choiceInput => choiceInput.value);
+                        hiddenSelects.forEach((select, index) => {
+                            select.value = selectedValues.length === 1
+                                ? selectedValues[0]
+                                : selectedValues[index] || '';
+                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                        });
+
+                        selectTrigger.childNodes[0].textContent = selectedValues.length === 0
+                            ? `Selecciona hasta ${count} opciones`
+                            : selectedValues.join(', ');
+
+                        choiceInputs.forEach(choiceInput => {
+                            choiceInput.disabled = selectedInputs.length >= count && !choiceInput.checked;
+                            choiceInput.closest('label').classList.toggle('border-grillGold', choiceInput.checked);
+                            choiceInput.closest('label').classList.toggle('bg-grillBorder/40', choiceInput.checked);
+                        });
+                    });
+
+                    return input;
+                });
+
+                selectTrigger.addEventListener('click', () => {
+                    const isOpen = !selectMenu.classList.contains('hidden');
+                    selectMenu.classList.toggle('hidden', isOpen);
+                    selectTrigger.setAttribute('aria-expanded', String(!isOpen));
+                });
+                selectWrapper.addEventListener('focusout', event => {
+                    if (!selectWrapper.contains(event.relatedTarget)) {
+                        selectMenu.classList.add('hidden');
+                        selectTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+
+                selectWrapper.append(selectTrigger, selectMenu);
+                fieldset.append(selectWrapper);
+                optionsContainer.append(fieldset);
             };
             addRequiredSelect('Elige la salsa', 'Salsa', 'Selecciona una salsa', selectedProductForOrder.sauceChoices);
             addRequiredSelect('Elige la guarnición', 'Guarnición', 'Selecciona una guarnición', selectedProductForOrder.guarnicionChoices, selectedProductForOrder.guarnicionCount);
             selectedProductForOrder.modalChoiceGroups.forEach(group => {
-                addRequiredSelect(
-                    group.prompt,
-                    group.detailLabel,
-                    group.placeholderText,
-                    group.choices,
-                    group.requiredCount,
-                    group.key,
-                    group.unique
-                );
+                if (group.requiredCount > 1) {
+                    addRequiredMultiSelect(group.prompt, group.detailLabel, group.choices, group.requiredCount, group.key);
+                } else {
+                    addRequiredSelect(
+                        group.prompt,
+                        group.detailLabel,
+                        group.placeholderText,
+                        group.choices,
+                        group.requiredCount,
+                        group.key,
+                        group.unique
+                    );
+                }
             });
             optionsContainer.classList.toggle('hidden', optionsContainer.childElementCount === 0);
             const modal = document.getElementById('product-modal');
@@ -1285,7 +1459,13 @@
                 group.push(select.value);
                 uniqueChoiceGroups.set(select.dataset.orderChoiceGroup, group);
             });
-            const duplicateChoiceGroup = [...uniqueChoiceGroups].find(([, values]) => new Set(values).size !== values.length);
+            const duplicateChoiceGroup = [...uniqueChoiceGroups].find(([groupKey, values]) => {
+                const allowsDuplicate = choiceSelects.some(select =>
+                    select.dataset.orderChoiceGroup === groupKey &&
+                    select.dataset.orderChoiceAllowDuplicate === 'true'
+                );
+                return !allowsDuplicate && new Set(values).size !== values.length;
+            });
             if (duplicateChoiceGroup) {
                 const duplicateSelect = choiceSelects.find(select => select.dataset.orderChoiceGroup === duplicateChoiceGroup[0]);
                 duplicateSelect?.setCustomValidity('Selecciona opciones distintas para este combo.');

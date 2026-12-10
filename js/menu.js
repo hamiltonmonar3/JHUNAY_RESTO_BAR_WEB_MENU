@@ -371,7 +371,11 @@ function renderCategoryButton(category, index) {
     'Cortes al Carbón': 'Cortes',
     'Cortes Especiales': 'Cortes',
     'Guarniciones & Ensaladas': 'Guarniciones',
-    'Pinchos & Menestras': 'Pinchos',
+    'Menu Navideño': 'Navideño',
+    'Menú Navideño': 'Navideño',
+    'Pinchos & Menestras': 'Menestras',
+    'Pastas & Lasañas': 'Pastas',
+    'Coctelería': 'Alcohólicas',
     'Picaditas para Compartir': 'Picaditas',
     'Hamburguesas Artesanales': 'Hamburguesas'
   };
@@ -390,7 +394,7 @@ function renderCategoryButton(category, index) {
   const iconColor = categoryColors[categoryId] || 'text-gray-300';
   const activeClasses = active ? 'bg-grillRed text-white shadow-md' : 'bg-grillCard text-gray-300 border border-grillBorder';
   const seasonalClass = categoryId === 'menu-navideno' ? ' christmas-category-chip' : '';
-  return `<button type="button" title="${escapeHtml(label)}" onclick="filterCategory('${categoryId}', this)" class="cat-btn${seasonalClass} w-full md:w-auto px-2 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-start gap-1 sm:gap-2 text-left ${activeClasses} hover:bg-grillBorder transition-all"><i class="fa-solid ${icon} ${iconColor} w-4 shrink-0 text-center"></i><span class="hidden sm:inline">${escapeHtml(displayLabel)}</span><span class="sm:hidden">${escapeHtml(compactLabel)}</span></button>`;
+  return `<button type="button" title="${escapeHtml(label)}" onclick="filterCategory('${categoryId}', this)" class="cat-btn${seasonalClass} w-auto shrink-0 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-start gap-1 sm:gap-2 text-left ${activeClasses} hover:bg-grillBorder transition-all"><i class="fa-solid ${icon} ${iconColor} w-4 shrink-0 text-center"></i><span class="hidden sm:inline">${escapeHtml(displayLabel)}</span><span class="sm:hidden">${escapeHtml(compactLabel)}</span></button>`;
 }
 
 function imageForProduct(name) {
