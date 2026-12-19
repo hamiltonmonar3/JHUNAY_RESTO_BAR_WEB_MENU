@@ -71,7 +71,10 @@
       : isWingPromotion
         ? 'images/alitas-x9.png'
         : 'images/banner.png';
-    const image = product?.image_url || fallbackImage;
+    const promotionImageUrl = typeof promotion.image_url === 'string'
+      ? promotion.image_url.trim()
+      : '';
+    const image = promotionImageUrl || product?.image_url || fallbackImage;
     const card = document.createElement('article');
     card.className = 'w-[280px] sm:w-[320px] overflow-hidden rounded-xl border border-grillBorder bg-grillCard shadow-lg transition-transform hover:-translate-y-1 hover:shadow-xl';
 
@@ -169,7 +172,7 @@
 
     const endpoint = new URL('/rest/v1/promotions', config.supabaseUrl);
     endpoint.search = new URLSearchParams({
-      select: 'id,name,description,discount_type,discount_value,start_date,end_date,promo_days,price,product:products!promotions_product_id_fkey(name,price,image_url)',
+      select: 'id,name,description,discount_type,discount_value,start_date,end_date,promo_days,price,image_url,product:products!promotions_product_id_fkey(name,price,image_url)',
       is_active: 'eq.true',
       is_visible: 'eq.true',
       order: 'created_at.desc',
